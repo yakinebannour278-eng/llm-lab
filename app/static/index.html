@@ -1,122 +1,124 @@
-<!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Assistant de Yakine</title><style>
-  :root { color-scheme: light dark; --bord: #8884; --accent: #0f766e; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.5 "Trebuchet MS", sans-serif; display: flex; flex-direction: column; height: 100vh; }
-  header { padding: 12px 16px; border-bottom: 1px solid var(--bord); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--accent); color: #fff; }
-  header h1 { font-size: 18px; margin: 0; flex: 1; }
-  header h1 small { font-size: 13px; font-weight: 400; opacity: .8; margin-left: 8px; }
-  header input { background: #fff; color: #111; border: 0; }
-  #etat { font-size: 13px; opacity: .8; }
-  #code { width: 150px; }
-  main { flex: 1; overflow-y: auto; padding: 16px; max-width: 800px; width: 100%; margin: 0 auto; }
-  .msg { padding: 10px 14px; border-radius: 18px; margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 1px 3px #0002; }
-  .user { background: var(--accent); color: #fff; margin-left: 15%; border-bottom-right-radius: 4px; }
-  .assistant { border: 1px solid var(--bord); margin-right: 15%; background: #8881; border-bottom-left-radius: 4px; }
-  .mesure { font-size: 12px; opacity: .7; margin: -4px 0 8px 4px; }
-  .sources { font-size: 12px; opacity: .85; margin: -4px 0 8px 4px; }
-  .sources span { border-bottom: 1px dotted currentColor; cursor: help; margin-right: 10px; }
-  form { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--bord); max-width: 800px; width: 100%; margin: 0 auto; }
-  textarea, input { font: inherit; padding: 8px 10px; border: 1px solid var(--bord); border-radius: 8px; background: transparent; color: inherit; }
-  textarea { flex: 1; resize: none; height: 46px; }
-  button { font: inherit; padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
-  button:disabled { opacity: .5; cursor: default; }
-</style>
-</head>
-<body>
-<header>
-  <h1>ChatBOT Polytech Abdallah Khemais <small>l'assistant de l'école</small></h1>
-  <span id="etat">connexion…</span>
-  <input id="code" type="password" placeholder="Code d'accès" autocomplete="off">
-</header>
-<main id="fil"></main>
-<form id="saisie">
-  <textarea id="question" placeholder="Posez une question…" required></textarea>
-  <button id="envoyer">Envoyer</button>
-</form>
-<script>
-const fil = document.getElementById('fil'), form = document.getElementById('saisie');
-const question = document.getElementById('question'), bouton = document.getElementById('envoyer');
-const historique = [];
+<!doctype html> <!-- HTML5 document -->
+<html lang="fr"> <!-- page in French -->
+<head> <!-- page settings -->
+<meta charset="utf-8"> <!-- supports accents -->
+<meta name="viewport" content="width=device-width, initial-scale=1"> <!-- fits phone screens -->
+<title>Assistant de Yakine</title> <!-- browser tab title -->
+<style> /* start of the design */
+  :root { color-scheme: light dark; --bord: #8884; --accent: #0f766e; } /* shared colors */
+  * { box-sizing: border-box; } /* sizes include borders */
+  body { margin: 0; font: 16px/1.5 "Trebuchet MS", sans-serif; display: flex; flex-direction: column; height: 100vh; } /* font and layout */
+  header { padding: 12px 16px; border-bottom: 1px solid var(--bord); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--accent); color: #fff; } /* colored banner */
+  header h1 { font-size: 18px; margin: 0; flex: 1; } /* main heading */
+  header h1 small { font-size: 13px; font-weight: 400; opacity: .8; margin-left: 8px; } /* subtitle */
+  header input { background: #fff; color: #111; border: 0; } /* white code box */
+  #etat { font-size: 13px; opacity: .8; } /* status text */
+  #code { width: 150px; } /* code box width */
+  main { flex: 1; overflow-y: auto; padding: 16px; max-width: 800px; width: 100%; margin: 0 auto; } /* chat area */
+  .msg { padding: 10px 14px; border-radius: 18px; margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 1px 3px #0002; } /* all bubbles */
+  .user { background: var(--accent); color: #fff; margin-left: 15%; border-bottom-right-radius: 4px; } /* your bubbles */
+  .assistant { border: 1px solid var(--bord); margin-right: 15%; background: #8881; border-bottom-left-radius: 4px; } /* bot bubbles */
+  .mesure { font-size: 12px; opacity: .7; margin: -4px 0 8px 4px; } /* time and model line */
+  .sources { font-size: 12px; opacity: .85; margin: -4px 0 8px 4px; } /* sources line */
+  .sources span { border-bottom: 1px dotted currentColor; cursor: help; margin-right: 10px; } /* each source */
+  form { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--bord); max-width: 800px; width: 100%; margin: 0 auto; } /* bottom bar */
+  textarea, input { font: inherit; padding: 8px 10px; border: 1px solid var(--bord); border-radius: 8px; background: transparent; color: inherit; } /* text fields */
+  textarea { flex: 1; resize: none; height: 46px; } /* question box */
+  button { font: inherit; padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; } /* send button */
+  button:disabled { opacity: .5; cursor: default; } /* greyed button while waiting */
+</style> <!-- end of the design -->
+</head> <!-- end of settings -->
+<body> <!-- visible page -->
+<header> <!-- top banner -->
+  <h1>ChatBOT Polytech Abdallah Khemais <small>l'assistant de l'école</small></h1> <!-- title and subtitle -->
+  <span id="etat">connexion…</span> <!-- version and model status -->
+  <input id="code" type="password" placeholder="Code d'accès" autocomplete="off"> <!-- access code -->
+</header> <!-- end of banner -->
+<main id="fil"></main> <!-- messages appear here -->
+<form id="saisie"> <!-- question form -->
+  <textarea id="question" placeholder="Posez une question…" required></textarea> <!-- question box -->
+  <button id="envoyer">Envoyer</button> <!-- send button -->
+</form> <!-- end of form -->
+<script> /* page behavior */
+const fil = document.getElementById('fil'), form = document.getElementById('saisie'); /* chat area and form */
+const question = document.getElementById('question'), bouton = document.getElementById('envoyer'); /* box and button */
+const historique = []; /* conversation memory */
 
-function bulle(role, texte) {
-  const d = document.createElement('div');
-  d.className = 'msg ' + role; d.textContent = texte;
-  fil.appendChild(d); fil.scrollTop = fil.scrollHeight;
-  return d;
-}
+function bulle(role, texte) { /* creates a bubble */
+  const d = document.createElement('div'); /* new block */
+  d.className = 'msg ' + role; d.textContent = texte; /* style and text */
+  fil.appendChild(d); fil.scrollTop = fil.scrollHeight; /* show it and scroll down */
+  return d; /* give the bubble back */
+} /* end of bulle */
 
-async function etat() {
-  try {
-    const h = await (await fetch('/api/health')).json();
-    document.getElementById('etat').textContent =
-      `version ${h.version} · ${h.modele} · ${h.modele_pret ? 'modèle prêt' : 'modèle absent'}` +
-      (h.rag ? ` · RAG ${h.embedding_pret ? 'prêt' : 'sans embedding'}` : '');
-  } catch { document.getElementById('etat').textContent = 'API injoignable'; }
-}
+async function etat() { /* reads the server status */
+  try { /* attempt */
+    const h = await (await fetch('/api/health')).json(); /* ask the server */
+    document.getElementById('etat').textContent = /* write the status */
+      `version ${h.version} · ${h.modele} · ${h.modele_pret ? 'modèle prêt' : 'modèle absent'}` + /* version and model */
+      (h.rag ? ` · RAG ${h.embedding_pret ? 'prêt' : 'sans embedding'}` : ''); /* RAG status */
+  } catch { document.getElementById('etat').textContent = 'API injoignable'; } /* server unreachable */
+} /* end of etat */
 
-form.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const texte = question.value.trim();
-  if (!texte) return;
-  question.value = ''; bouton.disabled = true;
-  historique.push({ role: 'user', content: texte });
-  bulle('user', texte);
-  const sortie = bulle('assistant', '…');
-  const debut = performance.now();
-  let reponse = '';
-  try {
-    const r = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-access-code': document.getElementById('code').value },
-      body: JSON.stringify({ messages: historique.slice(-20) }),
-    });
-    if (!r.ok) {
-      let detail = '';
-      try { const d = (await r.json()).detail; detail = typeof d === 'string' ? d : ''; } catch {}
-      throw new Error(r.status === 401 ? "code d'accès invalide" : (detail || 'erreur ' + r.status));
-    }
-    let sources = [];
-    try { sources = JSON.parse(r.headers.get('x-sources') || '[]'); } catch {}
-    const lecteur = r.body.getReader(), decodeur = new TextDecoder();
-    for (;;) {
-      const { done, value } = await lecteur.read();
-      if (done) break;
-      reponse += decodeur.decode(value, { stream: true });
-      sortie.textContent = reponse; fil.scrollTop = fil.scrollHeight;
-    }
-    historique.push({ role: 'assistant', content: reponse });
-    const s = (performance.now() - debut) / 1000;
-    const m = document.createElement('div');
-    m.className = 'mesure';
-    m.textContent = `${s.toFixed(1)} s · ${(reponse.length / s).toFixed(0)} caractères/s · ${r.headers.get('x-modele') || ''}`; // show the time, speed and model name under the answer    fil.appendChild(m);
-    if (sources.length) {
-      const src = document.createElement('div');
-      src.className = 'sources';
-      src.append('Sources : ');
-      for (const p of sources) {
-        const e = document.createElement('span');
-        e.textContent = `[${p.numero}] ${p.theme} (${p.score.toFixed(2)})`;
-        e.title = p.texte;
-        src.appendChild(e);
-      }
-      fil.appendChild(src); fil.scrollTop = fil.scrollHeight;
-    }
-  } catch (err) {
-    sortie.textContent = 'Échec : ' + err.message;
-    historique.pop();
-  }
-  bouton.disabled = false; question.focus();
-});
-question.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
-});
-bulle('assistant', "Bonjour ! Je réponds à vos questions sur l'école. Saisissez votre code d'accès en haut à droite, puis posez votre question.");
-etat(); setInterval(etat, 15000);
-</script>
-</body>
-</html>
+form.addEventListener('submit', async (e) => { /* when you send a question */
+  e.preventDefault(); /* don't reload the page */
+  const texte = question.value.trim(); /* read the question */
+  if (!texte) return; /* ignore empty text */
+  question.value = ''; bouton.disabled = true; /* clear box, lock button */
+  historique.push({ role: 'user', content: texte }); /* remember the question */
+  bulle('user', texte); /* show the question */
+  const sortie = bulle('assistant', '…'); /* empty answer bubble */
+  const debut = performance.now(); /* start the timer */
+  let reponse = ''; /* answer being built */
+  try { /* attempt */
+    const r = await fetch('/api/chat', { /* call the chatbot */
+      method: 'POST', /* send data */
+      headers: { 'content-type': 'application/json', 'x-access-code': document.getElementById('code').value }, /* format and code */
+      body: JSON.stringify({ messages: historique.slice(-20) }), /* last 20 messages */
+    }); /* end of call */
+    if (!r.ok) { /* if refused */
+      let detail = ''; /* error message */
+      try { const d = (await r.json()).detail; detail = typeof d === 'string' ? d : ''; } catch {} /* read the error */
+      throw new Error(r.status === 401 ? "code d'accès invalide" : (detail || 'erreur ' + r.status)); /* report it */
+    } /* end of refusal */
+    let sources = []; /* passages used */
+    try { sources = JSON.parse(r.headers.get('x-sources') || '[]'); } catch {} /* read the sources */
+    const lecteur = r.body.getReader(), decodeur = new TextDecoder(); /* read the answer live */
+    for (;;) { /* loop */
+      const { done, value } = await lecteur.read(); /* next piece */
+      if (done) break; /* answer finished */
+      reponse += decodeur.decode(value, { stream: true }); /* add the piece */
+      sortie.textContent = reponse; fil.scrollTop = fil.scrollHeight; /* show it */
+    } /* end of loop */
+    historique.push({ role: 'assistant', content: reponse }); /* remember the answer */
+    const s = (performance.now() - debut) / 1000; /* seconds taken */
+    const m = document.createElement('div'); /* line under the answer */
+    m.className = 'mesure'; /* small style */
+    m.textContent = `${s.toFixed(1)} s · ${(reponse.length / s).toFixed(0)} caractères/s · ${r.headers.get('x-modele') || ''}`; /* time, speed, model */
+    fil.appendChild(m); /* display that line */
+    if (sources.length) { /* if there are sources */
+      const src = document.createElement('div'); /* sources line */
+      src.className = 'sources'; /* its style */
+      src.append('Sources : '); /* its label */
+      for (const p of sources) { /* for each passage */
+        const e = document.createElement('span'); /* one item */
+        e.textContent = `[${p.numero}] ${p.theme} (${p.score.toFixed(2)})`; /* number, theme, score */
+        e.title = p.texte; /* full text on hover */
+        src.appendChild(e); /* add the item */
+      } /* end of passages */
+      fil.appendChild(src); fil.scrollTop = fil.scrollHeight; /* show the sources */
+    } /* end of sources */
+  } catch (err) { /* if something failed */
+    sortie.textContent = 'Échec : ' + err.message; /* show the error */
+    historique.pop(); /* forget the question */
+  } /* end of error handling */
+  bouton.disabled = false; question.focus(); /* unlock and refocus */
+}); /* end of send */
+question.addEventListener('keydown', (e) => { /* key pressed in the box */
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } /* Enter sends */
+}); /* end of key handling */
+bulle('assistant', "Bonjour ! Je réponds à vos questions sur l'école. Saisissez votre code d'accès en haut à droite, puis posez votre question."); /* welcome message */
+etat(); setInterval(etat, 15000); /* refresh status every 15 s */
+</script> <!-- end of behavior -->
+</body> <!-- end of page -->
+</html> <!-- end of document -->
