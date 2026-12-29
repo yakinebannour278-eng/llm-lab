@@ -1,41 +1,40 @@
 #!/bin/bash
-# Déploie le modèle décrit dans deploy/modele.env.
-# Lancé par le pipeline (job deploy), depuis la racine du dépôt, sur l'instance.
-set -euo pipefail
+# Déploie le modèle décrit dans un profil (deploy/modele.env par défaut).
+# Lancé par le pipeline ou à la main, depuis un dossier qui contient deploy/ et finetune/.
+set -euo pipefail  # arrêter le script à la première erreur
 
-source deploy/modele.env
-LLM_DIR=${LLM_DIR:-/opt/llm}                  # dossier de l'application sur l'instance
-DEPOT=$(pwd)                                  # copie du dépôt préparée par le pipeline
-NOM="$MODEL_NOM:$MODEL_VERSION"               # ex. eps-assistant:v1
-FICHIER="$LLM_DIR/.modele-en-cours.gguf"      # sur le disque : /tmp est en mémoire vive sur Amazon Linux 2023
-trap 'rm -f "$FICHIER"' EXIT                  # en cas d'échec, ne pas laisser 2 Go sur le disque
+source "${1:-deploy/modele.env}"  # charger le profil donné, sinon modele.env
+LLM_DIR=${LLM_DIR:-/opt/llm}  # dossier de l'application sur l'instance
+DEPOT=$(pwd)  # dossier depuis lequel le script est lancé
+NOM="$MODEL_NOM:$MODEL_VERSION"  # nom complet, ex. eps-assistant:v1
+FICHIER="$LLM_DIR/.modele-en-cours.gguf"  # fichier temporaire sur le disque
+trap 'rm -f "$FICHIER"' EXIT  # supprimer le fichier temporaire à la fin, même en cas d'erreur
 
-ollama() { (cd "$LLM_DIR" && docker compose exec -T ollama ollama "$@"); }
+ollama() { (cd "$LLM_DIR" && docker compose exec -T ollama ollama "$@"); }  # raccourci vers Ollama dans le conteneur
 
-echo "== Modèle demandé : $NOM"
-if ollama list | grep -q "^$NOM "; then
-  echo "Déjà présent dans Ollama : rien à télécharger"
-else
-  echo "== 1/3 Téléchargement depuis le registre : $MODEL_S3"
-  aws s3 cp "$MODEL_S3" "$FICHIER" --no-progress
+echo "== Modèle demandé : $NOM"  # afficher le modèle voulu
+if ollama list | grep -q "^$NOM "; then  # vérifier si le modèle est déjà installé
+  echo "Déjà présent dans Ollama : rien à télécharger"  # aucun téléchargement nécessaire
+else  # sinon, l'installer
+  echo "== 1/3 Téléchargement depuis le registre : $MODEL_S3"  # annoncer le téléchargement
+  aws s3 cp "$MODEL_S3" "$FICHIER" --no-progress  # télécharger le modèle depuis S3
 
-  echo "== 2/3 Vérification de l'empreinte SHA-256"
-  if ! echo "$MODEL_SHA256  $FICHIER" | sha256sum -c -; then
-    rm -f "$FICHIER"
-    echo "Empreinte différente : fichier corrompu, ou MODEL_SHA256 faux. Déploiement annulé."
-    exit 1
-  fi
+  echo "== 2/3 Vérification de l'empreinte SHA-256"  # annoncer le contrôle
+  if ! echo "$MODEL_SHA256  $FICHIER" | sha256sum -c -; then  # si l'empreinte ne correspond pas
+    rm -f "$FICHIER"  # supprimer le mauvais fichier
+    echo "Empreinte différente : fichier corrompu, ou MODEL_SHA256 faux. Déploiement annulé."  # expliquer l'erreur
+    exit 1  # arrêter avec un échec
+  fi  # fin du contrôle
 
-  echo "== 3/3 Création dans Ollama"
-  (cd "$LLM_DIR" && docker compose cp "$FICHIER" ollama:/tmp/modele.gguf \
-                 && docker compose cp "$DEPOT/finetune/creer_modele.sh" ollama:/tmp/creer_modele.sh \
-                 && docker compose exec -T ollama sh /tmp/creer_modele.sh /tmp/modele.gguf "$NOM")
-  rm -f "$FICHIER"
-fi
+  echo "== 3/3 Création dans Ollama"  # annoncer la création
+  (  # début d'un bloc exécuté à part
+    cd "$LLM_DIR"  # aller dans le dossier de l'application
+    docker compose cp "$FICHIER" ollama:/tmp/modele.gguf  # copier le modèle dans le conteneur
+    docker compose cp "$DEPOT/finetune/creer_modele.sh" ollama:/tmp/creer_modele.sh  # copier le script de création
+    docker compose exec -T ollama sh /tmp/creer_modele.sh /tmp/modele.gguf "$NOM"  # créer le modèle
+  )  # fin du bloc
+  rm -f "$FICHIER"  # libérer l'espace disque
+fi  # fin de l'installation
 
-echo "== Bascule de l'application sur $NOM"
-case "$SYSTEM_PROMPT" in *'"'*) echo "SYSTEM_PROMPT ne doit pas contenir de guillemet double"; exit 1;; esac
-sed -i "s|^MODEL=.*|MODEL=$NOM|" "$LLM_DIR/.env"
-sed -i '/^SYSTEM_PROMPT=/d' "$LLM_DIR/.env"
-printf 'SYSTEM_PROMPT="%s"\n' "$SYSTEM_PROMPT" >> "$LLM_DIR/.env"
-echo "Fichier .env mis à jour : l'étape suivante du pipeline redémarre l'application"
+echo "== Bascule de l'application sur $NOM"  # annoncer le changement
+case "$SYSTEM_PROMPT"
